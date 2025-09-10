@@ -1,0 +1,22 @@
+@startuml
+package "Spring Boot Application" {
+  package config
+  package security
+  package common
+  package "domain/*" {
+    [device] [app] [config] [file] [user] [role] [plugin] [settings]
+  }
+  package mqtt
+  package ws
+  package persistence
+  package jobs
+}
+[React UI] -down-> "Spring Boot Application"
+"Spring Boot Application" -down-> (PostgreSQL)
+"Spring Boot Application" -down-> (S3/MinIO)
+"Spring Boot Application" -down-> (MQTT Broker)
+"Spring Boot Application" -down-> (OIDC Provider)
+@enduml
+
+
+

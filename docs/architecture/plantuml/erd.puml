@@ -1,0 +1,647 @@
+@startuml
+' Core System Entities
+entity "CUSTOMERS" as customers {
+    * id : serial <<PK>>
+    --
+    name : varchar(50) <<NOT NULL>>
+    description : text
+    filesDir : text <<NOT NULL>>
+    master : boolean <<NOT NULL DEFAULT false>>
+    --
+    <<unique>>
+    name
+    filesDir
+}
+
+entity "USERS" as users {
+    * id : serial <<PK>>
+    --
+    login : varchar(30) <<NOT NULL>>
+    email : varchar(50)
+    name : varchar(50)
+    password : varchar(32) <<NOT NULL>>
+    customerId : bigint <<FK>>
+    userRoleId : int <<FK>>
+    allDevicesAvailable : boolean <<NOT NULL DEFAULT true>>
+    --
+    <<unique>>
+    login
+}
+
+entity "USERROLES" as userRoles {
+    * id : serial <<PK>>
+    --
+    name : varchar(50) <<NOT NULL>>
+    description : text
+    superadmin : boolean <<NOT NULL DEFAULT false>>
+}
+
+entity "PERMISSIONS" as permissions {
+    * id : serial <<PK>>
+    --
+    name : varchar(50) <<NOT NULL>>
+    description : text
+    superadmin : boolean <<NOT NULL DEFAULT false>>
+}
+
+entity "USERROLEPERMISSIONS" as userRolePermissions {
+    roleId : int <<FK>>
+    permissionId : int <<FK>>
+    --
+    <<PK>>
+    roleId, permissionId
+}
+
+entity "USERROLESETTINGS" as userRoleSettings {
+    * id : serial <<PK>>
+    --
+    userId : int <<FK>>
+    roleId : int <<FK>>
+    settings : text
+}
+
+entity "USERCONFIGURATIONACCESS" as userConfigurationAccess {
+    * id : serial <<PK>>
+    --
+    userId : int <<FK>>
+    configurationId : int <<FK>>
+    accessLevel : int
+}
+
+entity "USERHINTS" as userHints {
+    * id : serial <<PK>>
+    --
+    userId : int <<FK>>
+    hintKey : varchar(100)
+    hintValue : text
+}
+
+entity "PENDINGSIGNUP" as pendingSignup {
+    * id : serial <<PK>>
+    --
+    customerId : bigint <<FK>>
+    email : varchar(100)
+    token : varchar(255)
+    expiryDate : timestamp
+}
+
+entity "TRIALKEY" as trialKey {
+    * id : serial <<PK>>
+    --
+    customerId : bigint <<FK>>
+    keyValue : varchar(255)
+    expiryDate : timestamp
+    used : boolean
+}
+
+' Device Management Entities
+entity "DEVICES" as devices {
+    * id : serial <<PK>>
+    --
+    number : varchar(100) <<NOT NULL>>
+    description : text
+    lastUpdate : bigint <<NOT NULL DEFAULT 0>>
+    configurationId : int <<FK>>
+    oldConfigurationId : int
+    info : text
+    imei : varchar(50)
+    phone : varchar(20)
+    customerId : bigint <<FK>>
+    --
+    <<unique>>
+    number
+}
+
+entity "DEVICEEVENTS" as deviceEvents {
+    * id : serial <<PK>>
+    --
+    deviceId : int <<FK>>
+    eventType : varchar(50)
+    eventData : text
+    timestamp : bigint
+}
+
+entity "DEVICECOMMANDS" as deviceCommands {
+    * id : serial <<PK>>
+    --
+    deviceId : int <<FK>>
+    commandType : varchar(50)
+    commandData : text
+    status : int
+    timestamp : bigint
+}
+
+entity "GROUPS" as groups {
+    * id : serial <<PK>>
+    --
+    name : varchar(100) <<NOT NULL>>
+    customerId : bigint <<FK>>
+}
+
+entity "DEVICEGROUPS" as deviceGroups {
+    * id : serial <<PK>>
+    --
+    deviceId : int <<FK>>
+    groupId : int <<FK>>
+}
+
+entity "USERDEVICEGROUPSACCESS" as userDeviceGroupsAccess {
+    * id : serial <<PK>>
+    --
+    userId : int <<FK>>
+    groupId : int <<FK>>
+}
+
+' Application Management Entities
+entity "APPLICATIONS" as applications {
+    * id : serial <<PK>>
+    --
+    pkg : varchar(100) <<NOT NULL>>
+    name : varchar(500) <<NOT NULL>>
+    showIcon : boolean <<NOT NULL DEFAULT false>>
+    system : boolean <<NOT NULL DEFAULT false>>
+    customerId : bigint <<FK>>
+    latestVersion : int <<FK>>
+}
+
+entity "APPLICATIONVERSIONS" as applicationVersions {
+    * id : serial <<PK>>
+    --
+    applicationId : int <<FK>>
+    version : varchar(50) <<NOT NULL>>
+    url : varchar(500)
+    --
+    <<unique>>
+    applicationId, version
+}
+
+entity "CONFIGURATIONS" as configurations {
+    * id : serial <<PK>>
+    --
+    name : varchar(100) <<NOT NULL>>
+    description : text
+    type : int <<NOT NULL DEFAULT 0>>
+    password : varchar(100)
+    backgroundcolor : varchar(20)
+    textcolor : varchar(20)
+    backgroundimageurl : varchar(500)
+    iconsize : text <<NOT NULL DEFAULT 'SMALL'>>
+    desktopheader : text <<NOT NULL DEFAULT 'NO_HEADER'>>
+    useDefaultDesignSettings : boolean <<NOT NULL DEFAULT true>>
+    gps : boolean
+    bluetooth : boolean
+    wifi : boolean
+    mobileData : boolean
+    mainAppId : int <<FK>>
+    contentAppId : int <<FK>>
+    eventReceivingComponent : varchar(512)
+    kioskMode : boolean <<NOT NULL DEFAULT false>>
+    qrCodeKey : text <<NOT NULL>>
+    autoUpdate : boolean <<NOT NULL DEFAULT false>>
+    blockStatusBar : boolean <<NOT NULL DEFAULT false>>
+    customerId : bigint <<FK>>
+    --
+    <<unique>>
+    qrCodeKey
+}
+
+entity "CONFIGURATIONAPPLICATIONS" as configurationApplications {
+    * id : serial <<PK>>
+    --
+    configurationId : int <<FK>>
+    applicationId : int <<FK>>
+    remove : boolean <<NOT NULL DEFAULT false>>
+    showIcon : boolean
+    applicationVersionId : int <<FK>>
+}
+
+entity "CONFIGURATIONFILES" as configurationFiles {
+    * id : serial <<PK>>
+    --
+    configurationId : int <<FK>>
+    fileName : varchar(255)
+    filePath : varchar(500)
+    fileType : varchar(50)
+}
+
+' File Management Entities
+entity "UPLOADEDFILES" as uploadedFiles {
+    * id : serial <<PK>>
+    --
+    customerId : bigint <<FK>>
+    fileName : varchar(255)
+    filePath : varchar(500)
+    fileSize : bigint
+    uploadDate : timestamp
+}
+
+entity "ICONS" as icons {
+    * id : serial <<PK>>
+    --
+    customerId : bigint <<FK>>
+    iconName : varchar(255)
+    iconPath : varchar(500)
+    iconType : varchar(50)
+}
+
+' Settings and Configuration Entities
+entity "SETTINGS" as settings {
+    * id : serial <<PK>>
+    --
+    backgroundColor : varchar(20)
+    textColor : varchar(20)
+    backgroundImageUrl : varchar(500)
+    columnDisplayedDeviceStatus : boolean
+    columnDisplayedDeviceDate : boolean
+    columnDisplayedDeviceNumber : boolean
+    columnDisplayedDeviceModel : boolean
+    columnDisplayedDevicePermissionsStatus : boolean
+    columnDisplayedDeviceAppInstallStatus : boolean
+    columnDisplayedDeviceConfiguration : boolean
+    iconSize : text <<NOT NULL DEFAULT 'SMALL'>>
+    desktopHeader : text <<NOT NULL DEFAULT 'NO_HEADER'>>
+    columnDisplayedDeviceImei : boolean
+    columnDisplayedDevicePhone : boolean
+    columnDisplayedDeviceDesc : boolean
+    columnDisplayedDeviceGroup : boolean
+    useDefaultLanguage : boolean <<NOT NULL DEFAULT true>>
+    language : varchar(20)
+    customerId : bigint <<FK>>
+}
+
+entity "PLUGINS" as plugins {
+    * id : serial <<PK>>
+    --
+    identifier : varchar(50) <<NOT NULL>>
+    name : varchar(100)
+    description : text
+    javascriptModuleFile : varchar(255)
+    functionsViewTemplate : varchar(255)
+    settingsViewTemplate : varchar(255)
+    namelocalizationkey : varchar(100)
+    settingsPermission : varchar(100)
+    functionsPermission : varchar(100)
+    deviceFunctionsPermission : varchar(100)
+    enabledForDevice : boolean
+    customerId : bigint <<FK>>
+}
+
+entity "PLUGINSDISABLED" as pluginsDisabled {
+    * id : serial <<PK>>
+    --
+    pluginId : int <<FK>>
+    customerId : bigint <<FK>>
+    disabledDate : timestamp
+}
+
+' Plugin-specific Entities
+entity "PLUGIN_DEVICEINFO_SETTINGS" as pluginDeviceinfoSettings {
+    * id : serial <<PK>>
+    --
+    customerId : int <<FK>>
+    dataPreservePeriod : int <<NOT NULL DEFAULT 30>>
+    sendData : boolean <<NOT NULL DEFAULT false>>
+    intervalMins : int <<NOT NULL DEFAULT 15>>
+    --
+    <<unique>>
+    customerId
+}
+
+entity "PLUGIN_DEVICEINFO_DEVICEPARAMS" as pluginDeviceinfoDeviceParams {
+    * id : serial <<PK>>
+    --
+    deviceId : int <<FK>>
+    customerId : int <<FK>>
+    ts : bigint <<NOT NULL>>
+}
+
+entity "PLUGIN_DEVICEINFO_DEVICEPARAMS_DEVICE" as pluginDeviceinfoDeviceParamsDevice {
+    * id : serial <<PK>>
+    --
+    recordId : int <<FK>>
+    batteryLevel : int
+    batteryCharging : varchar(20)
+    ip : varchar(50)
+    keyguard : boolean
+    ringVolume : int
+    wifi : boolean
+    mobileData : boolean
+    gps : boolean
+    bluetooth : boolean
+    usbStorage : boolean
+    memoryTotal : int
+    memoryAvailable : int
+    --
+    <<unique>>
+    recordId
+}
+
+entity "PLUGIN_MESSAGING_MESSAGES" as pluginMessagingMessages {
+    * id : serial <<PK>>
+    --
+    customerId : int <<FK>>
+    deviceId : int <<FK>>
+    ts : bigint <<NOT NULL>>
+    message : varchar(5000)
+    status : int <<NOT NULL>>
+}
+
+' Notification and Messaging Entities
+entity "PUSHMESSAGES" as pushMessages {
+    * id : serial <<PK>>
+    --
+    customerId : bigint <<FK>>
+    deviceId : int <<FK>>
+    messageType : varchar(50)
+    messageData : text
+    status : int
+    timestamp : bigint
+}
+
+entity "NOTIFICATIONSETTINGS" as notificationSettings {
+    * id : serial <<PK>>
+    --
+    customerId : bigint <<FK>>
+    pushEnabled : boolean
+    emailEnabled : boolean
+    smsEnabled : boolean
+}
+
+' Relationships - Core System
+customers ||--o{ users : "has"
+customers ||--o{ pendingSignup : "has"
+customers ||--o{ trialKey : "has"
+users }o--o{ userRoles : "assigned"
+users ||--o{ userRoleSettings : "has"
+users ||--o{ userHints : "has"
+users ||--o{ userConfigurationAccess : "has"
+userRoles }o--o{ permissions : "has"
+userRoles ||--o{ userRolePermissions : "defines"
+
+' Relationships - Device Management
+customers ||--o{ devices : "owns"
+customers ||--o{ groups : "owns"
+devices ||--o{ deviceEvents : "generates"
+devices ||--o{ deviceCommands : "receives"
+devices }o--o{ groups : "belongs_to"
+devices ||--o{ deviceGroups : "assigned_to"
+users ||--o{ userDeviceGroupsAccess : "has_access_to"
+
+' Relationships - Application Management
+customers ||--o{ applications : "owns"
+customers ||--o{ configurations : "owns"
+applications ||--o{ applicationVersions : "has"
+configurations ||--o{ configurationApplications : "includes"
+configurations ||--o{ configurationFiles : "has"
+applications }o--o{ configurationApplications : "assigned_to"
+
+' Relationships - File Management
+customers ||--o{ uploadedFiles : "owns"
+customers ||--o{ icons : "owns"
+
+' Relationships - Settings and Plugins
+customers ||--o{ settings : "has"
+customers ||--o{ plugins : "owns"
+customers ||--o{ pluginsDisabled : "disables"
+customers ||--o{ notificationSettings : "has"
+
+' Relationships - Plugin Tables
+customers ||--o{ pluginDeviceinfoSettings : "configures"
+customers ||--o{ pluginMessagingMessages : "sends"
+devices ||--o{ pluginDeviceinfoDeviceParams : "reports"
+pluginDeviceinfoDeviceParams ||--o{ pluginDeviceinfoDeviceParamsDevice : "contains"
+devices ||--o{ pluginMessagingMessages : "receives"
+
+' Relationships - Notification
+customers ||--o{ pushMessages : "sends"
+devices ||--o{ pushMessages : "receives"
+
+' ============================================================================
+' HEADWIND MDM DATABASE TABLES - JAVA CLASSES MAPPING
+' ============================================================================
+'
+' CORE SYSTEM TABLES:
+' -------------------
+' CUSTOMERS:
+'   - Domain: com.hmdm.persistence.domain.Customer
+'   - Mapper: com.hmdm.persistence.mapper.CustomerMapper
+'   - Resource: com.hmdm.rest.resource.CustomerResource
+'
+' USERS:
+'   - Domain: com.hmdm.persistence.domain.User
+'   - Mapper: com.hmdm.persistence.mapper.UserMapper
+'   - Resource: com.hmdm.rest.resource.UserResource
+'   - Auth: com.hmdm.rest.resource.AuthResource
+'   - Password Reset: com.hmdm.rest.resource.PasswordResetResource
+'
+' USERROLES:
+'   - Domain: com.hmdm.persistence.domain.UserRole
+'   - Mapper: com.hmdm.persistence.mapper.UserRoleMapper
+'   - Resource: com.hmdm.rest.resource.UserRoleResource
+'
+' PERMISSIONS:
+'   - Domain: com.hmdm.persistence.domain.Permission
+'   - Mapper: com.hmdm.persistence.mapper.PermissionMapper
+'
+' USERROLEPERMISSIONS:
+'   - Domain: com.hmdm.persistence.domain.UserRolePermission
+'   - Mapper: com.hmdm.persistence.mapper.UserRolePermissionMapper
+'
+' USERROLESETTINGS:
+'   - Domain: com.hmdm.persistence.domain.UserRoleSettings
+'   - Mapper: com.hmdm.persistence.mapper.UserRoleSettingsMapper
+'
+' USERCONFIGURATIONACCESS:
+'   - Domain: com.hmdm.persistence.domain.UserConfigurationAccess
+'   - Mapper: com.hmdm.persistence.mapper.UserConfigurationAccessMapper
+'
+' USERHINTS:
+'   - Domain: com.hmdm.persistence.domain.UserHint
+'   - Mapper: com.hmdm.persistence.mapper.UserHintMapper
+'   - Resource: com.hmdm.rest.resource.HintResource
+'
+' PENDINGSIGNUP:
+'   - Domain: com.hmdm.persistence.domain.PendingSignup
+'   - Mapper: com.hmdm.persistence.mapper.PendingSignupMapper
+'   - Resource: com.hmdm.rest.resource.SignupResource
+'
+' TRIALKEY:
+'   - Domain: com.hmdm.persistence.domain.TrialKey
+'   - Mapper: com.hmdm.persistence.mapper.TrialKeyMapper
+'
+' DEVICE MANAGEMENT TABLES:
+' -------------------------
+' DEVICES:
+'   - Domain: com.hmdm.persistence.domain.Device
+'   - Mapper: com.hmdm.persistence.mapper.DeviceMapper
+'   - Resource: com.hmdm.rest.resource.DeviceResource
+'   - Sync: com.hmdm.rest.resource.SyncResource
+'   - Status: com.hmdm.service.DeviceStatusService
+'
+' DEVICEEVENTS:
+'   - Domain: com.hmdm.persistence.domain.DeviceEvent
+'   - Mapper: com.hmdm.persistence.mapper.DeviceEventMapper
+'   - Event Service: com.hmdm.event.EventService
+'
+' DEVICECOMMANDS:
+'   - Domain: com.hmdm.persistence.domain.DeviceCommand
+'   - Mapper: com.hmdm.persistence.mapper.DeviceCommandMapper
+'
+' GROUPS:
+'   - Domain: com.hmdm.persistence.domain.Group
+'   - Mapper: com.hmdm.persistence.mapper.GroupMapper
+'   - Resource: com.hmdm.rest.resource.GroupResource
+'
+' DEVICEGROUPS:
+'   - Domain: com.hmdm.persistence.domain.DeviceGroup
+'   - Mapper: com.hmdm.persistence.mapper.DeviceGroupMapper
+'
+' USERDEVICEGROUPSACCESS:
+'   - Domain: com.hmdm.persistence.domain.UserDeviceGroupsAccess
+'   - Mapper: com.hmdm.persistence.mapper.UserDeviceGroupsAccessMapper
+'
+' APPLICATION MANAGEMENT TABLES:
+' ------------------------------
+' APPLICATIONS:
+'   - Domain: com.hmdm.persistence.domain.Application
+'   - Mapper: com.hmdm.persistence.mapper.ApplicationMapper
+'   - Resource: com.hmdm.rest.resource.ApplicationResource
+'   - Settings: com.hmdm.persistence.mapper.ApplicationSettingMapper
+'
+' APPLICATIONVERSIONS:
+'   - Domain: com.hmdm.persistence.domain.ApplicationVersion
+'   - Mapper: com.hmdm.persistence.mapper.ApplicationVersionMapper
+'   - Links: com.hmdm.rest.json.ApplicationVersionConfigurationLink
+'
+' CONFIGURATIONS:
+'   - Domain: com.hmdm.persistence.domain.Configuration
+'   - Mapper: com.hmdm.persistence.mapper.ConfigurationMapper
+'   - Resource: com.hmdm.rest.resource.ConfigurationResource
+'   - QR Code: com.hmdm.rest.resource.QRCodeResource
+'
+' CONFIGURATIONAPPLICATIONS:
+'   - Domain: com.hmdm.persistence.domain.ConfigurationApplication
+'   - Mapper: com.hmdm.persistence.mapper.ConfigurationApplicationMapper
+'   - Links: com.hmdm.rest.json.ApplicationConfigurationLink
+'
+' CONFIGURATIONFILES:
+'   - Domain: com.hmdm.persistence.domain.ConfigurationFile
+'   - Mapper: com.hmdm.persistence.mapper.ConfigurationFileMapper
+'   - Resource: com.hmdm.rest.resource.ConfigurationFileResource
+'
+' FILE MANAGEMENT TABLES:
+' -----------------------
+' UPLOADEDFILES:
+'   - Domain: com.hmdm.persistence.domain.UploadedFile
+'   - Mapper: com.hmdm.persistence.mapper.UploadedFileMapper
+'   - Resource: com.hmdm.rest.resource.FilesResource
+'   - Service: com.hmdm.service.FileUploadService
+'
+' ICONS:
+'   - Domain: com.hmdm.persistence.domain.Icon
+'   - Mapper: com.hmdm.persistence.mapper.IconMapper
+'   - Resource: com.hmdm.rest.resource.IconResource
+'   - File Resource: com.hmdm.rest.resource.IconFileResource
+'
+' SETTINGS AND CONFIGURATION TABLES:
+' ----------------------------------
+' SETTINGS:
+'   - Domain: com.hmdm.persistence.domain.Settings
+'   - Mapper: com.hmdm.persistence.mapper.SettingsMapper
+'   - Resource: com.hmdm.rest.resource.SettingsResource
+'
+' PLUGINS:
+'   - Domain: com.hmdm.persistence.domain.Plugin
+'   - Mapper: com.hmdm.plugin.persistence.mapper.PluginMapper
+'   - Resource: com.hmdm.plugin.rest.PluginResource
+'
+' PLUGINSDISABLED:
+'   - Domain: com.hmdm.persistence.domain.PluginDisabled
+'   - Mapper: com.hmdm.persistence.mapper.PluginDisabledMapper
+'
+' PLUGIN-SPECIFIC TABLES:
+' ------------------------
+' PLUGIN_DEVICEINFO_SETTINGS:
+'   - Domain: com.hmdm.plugins.deviceinfo.persistence.domain.DeviceInfoPluginSettings
+'   - Mapper: com.hmdm.plugins.deviceinfo.persistence.mapper.DeviceInfoMapper
+'   - Resource: com.hmdm.plugins.deviceinfo.rest.DeviceInfoPluginSettingsResource
+'   - Export: com.hmdm.plugins.deviceinfo.service.DeviceInfoExportService
+'
+' PLUGIN_DEVICEINFO_DEVICEPARAMS:
+'   - Domain: com.hmdm.plugins.deviceinfo.persistence.domain.DeviceDynamicInfo
+'   - Mapper: com.hmdm.plugins.deviceinfo.persistence.mapper.DeviceInfoMapper
+'
+' PLUGIN_DEVICEINFO_DEVICEPARAMS_DEVICE:
+'   - Domain: com.hmdm.plugins.deviceinfo.persistence.domain.DeviceDynamicInfo
+'   - Mapper: com.hmdm.plugins.deviceinfo.persistence.mapper.DeviceInfoMapper
+'   - Resource: com.hmdm.plugins.deviceinfo.rest.DeviceInfoResource
+'
+' PLUGIN_MESSAGING_MESSAGES:
+'   - Domain: com.hmdm.plugins.messaging.persistence.domain.Message
+'   - Mapper: com.hmdm.plugins.messaging.persistence.mapper.MessageMapper
+'   - Resource: com.hmdm.plugins.messaging.rest.MessagingResource
+'
+' PLUGIN_AUDIT (Audit Log):
+'   - Domain: com.hmdm.plugins.audit.persistence.domain.AuditLogRecord
+'   - Mapper: com.hmdm.plugins.audit.persistence.mapper.AuditMapper
+'   - Resource: com.hmdm.plugins.audit.rest.AuditResource
+'   - Filter: com.hmdm.plugins.audit.rest.filter.ResourceAuditor
+'
+' PLUGIN_DEVICELOG (Device Log):
+'   - Domain: com.hmdm.plugins.devicelog.persistence.domain.DeviceLogRecord
+'   - Postgres Domain: com.hmdm.plugins.devicelog.persistence.postgres.dao.domain.PostgresDeviceLogRecord
+'   - Postgres Settings: com.hmdm.plugins.devicelog.persistence.postgres.dao.domain.PostgresDeviceLogPluginSettings
+'   - Mapper: com.hmdm.plugins.devicelog.persistence.postgres.dao.mapper.PostgresDeviceLogMapper
+'   - Resource: com.hmdm.plugins.devicelog.rest.resource.DeviceLogResource
+'   - Settings Resource: com.hmdm.plugins.devicelog.rest.resource.DeviceLogPluginSettingsResource
+'
+' PLUGIN_PUSH (Push Notifications):
+'   - Domain: com.hmdm.plugins.push.persistence.domain.PluginPushMessage
+'   - Schedule Domain: com.hmdm.plugins.push.persistence.domain.PluginPushSchedule
+'   - Mapper: com.hmdm.plugins.push.persistence.mapper.PushMessageMapper
+'   - Schedule Mapper: com.hmdm.plugins.push.persistence.mapper.PushScheduleMapper
+'   - Resource: com.hmdm.plugins.push.rest.PushResource
+'
+' NOTIFICATION TABLES:
+' -------------------
+' PUSHMESSAGES:
+'   - Domain: com.hmdm.persistence.domain.PushMessage
+'   - Mapper: com.hmdm.persistence.mapper.PushMessageMapper
+'   - Service: com.hmdm.notification.PushService
+'   - Resource: com.hmdm.rest.resource.PushApiResource
+'
+' NOTIFICATIONSETTINGS:
+'   - Domain: com.hmdm.persistence.domain.NotificationSettings
+'   - Mapper: com.hmdm.persistence.mapper.NotificationSettingsMapper
+'   - Resource: com.hmdm.notification.rest.NotificationResource
+'
+' LIQUIBASE MIGRATION FILES:
+' --------------------------
+' Main Database: server/src/main/resources/liquibase/db.changelog.xml
+' Notification: notification/src/main/resources/liquibase/notification.changelog.xml
+' DeviceInfo Plugin: plugins/deviceinfo/src/main/resources/liquibase/deviceinfo.changelog.xml
+' Messaging Plugin: plugins/messaging/src/main/resources/liquibase/messaging.changelog.xml
+' Audit Plugin: plugins/audit/src/main/resources/liquibase/audit.changelog.xml
+' DeviceLog Plugin: plugins/devicelog/core/src/main/resources/liquibase/devicelog.changelog.xml
+' DeviceLog Postgres: plugins/devicelog/postgres/src/main/resources/liquibase/devicelog.postgres.changelog.xml
+' Push Plugin: plugins/push/src/main/resources/liquibase/push.changelog.xml
+' Platform Plugin: plugins/platform/src/main/resources/liquibase/plugin.changelog.xml
+' Xtra Plugin: plugins/xtra/src/main/resources/liquibase/xtra.changelog.xml
+'
+' COMMON INTERFACES:
+' ------------------
+' CustomerData: com.hmdm.persistence.domain.CustomerData (implemented by all domain objects)
+' CommonMapper: com.hmdm.persistence.mapper.CommonMapper (base mapper interface)
+'
+' PERSISTENCE FRAMEWORK:
+' ----------------------
+' MyBatis Configuration: com.hmdm.guice.module.AbstractPersistenceModule
+' Liquibase Integration: com.hmdm.guice.module.LiquibaseModule
+' Resource Accessors: com.hmdm.guice.LiquibaseJARResourceAccessor
+'
+' ============================================================================
+
+@enduml
+
+
+

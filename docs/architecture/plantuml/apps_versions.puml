@@ -1,0 +1,21 @@
+@startuml
+class ApplicationController
+class AppVersionController
+class ApplicationService
+class AppVersionService
+class ApplicationMapper
+class AppVersionMapper
+class StorageService
+class ApkAnalyzer
+class ApkAnalysisJob
+ApplicationController --> ApplicationService
+AppVersionController --> AppVersionService
+ApplicationService --> ApplicationMapper
+AppVersionService --> AppVersionMapper
+AppVersionService --> StorageService
+ApkAnalysisJob --> ApkAnalyzer
+ApkAnalysisJob --> AppVersionMapper
+@enduml
+
+
+

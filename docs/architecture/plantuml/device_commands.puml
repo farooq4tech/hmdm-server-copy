@@ -1,0 +1,41 @@
+@startuml
+class DeviceCommandController
+class DeviceCommandService
+class CommandRouter
+class CommandResultHandler
+class MqttPublisher
+class MqttSubscriber
+class DeviceCommandMapper
+class DeviceMapper
+class WsGateway
+DeviceCommandController --> DeviceCommandService
+DeviceCommandService --> DeviceCommandMapper
+DeviceCommandService --> DeviceMapper
+DeviceCommandService --> MqttPublisher
+MqttSubscriber --> CommandRouter
+CommandRouter --> CommandResultHandler
+CommandResultHandler --> DeviceCommandMapper
+CommandResultHandler --> WsGateway
+
+note bottom of DeviceCommandService
+MQTT topics:
+  - commands: tenants/{tenantId}/devices/{deviceId}/commands/{type}
+  - responses: tenants/{tenantId}/devices/{deviceId}/responses
+  - events: tenants/{tenantId}/devices/{deviceId}/events/{event}
+
+ACL (example):
+  device user d-{deviceId}
+    allow SUB commands/*
+    allow PUB responses, events/*
+  server user srv-{tenant}
+    allow PUB commands/*
+    allow SUB responses, events/*
+end note
+@enduml
+
+
+
+
+
+
+

@@ -1,0 +1,15 @@
+@startuml
+class SecurityConfig
+class JwtAuthConverter
+class TenantContext <<static>>
+class EnrollmentSecretVerifier
+class JwtHandshakeInterceptor
+class TenantChannelInterceptor
+SecurityConfig --> JwtAuthConverter
+JwtAuthConverter --> TenantContext
+JwtHandshakeInterceptor --> TenantContext
+TenantChannelInterceptor --> TenantContext
+@enduml
+
+
+

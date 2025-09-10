@@ -1,0 +1,24 @@
+@startuml
+node "Ingress/LB (TLS)" as EDGE
+node "mdm-api" as API
+node "PostgreSQL" as DB
+node "S3/MinIO" as OBJ
+node "MQTT Broker" as MQ
+node "OIDC Provider" as IDP
+node "CDN + mdm-ui" as CDN
+actor Browser
+Browser --> EDGE
+EDGE --> API
+API --> DB
+API --> OBJ
+API --> MQ
+API --> IDP
+Browser --> CDN
+@enduml
+
+
+
+
+
+
+
